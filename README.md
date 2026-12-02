@@ -17,7 +17,7 @@ python3 pauliopt_bm.py
 ```
 
 ## Qiskit A-G
-S. Aaronson, D. Gottesman (2004) Improved Simulation of Stabilizer Circuits, Phys. Rev. A 70, 052328 <https://arxiv.org/abs/2105.02291>
+S. Aaronson, D. Gottesman (2004) Improved Simulation of Stabilizer Circuits, Phys. Rev. A 70, 052328 <https://arxiv.org/abs/quant-ph/0406196>
 
 ```
 pip install qiskit stim
