@@ -6,9 +6,8 @@ from gates import apply_S, apply_H, apply_V, apply_cnot, apply_I
 GATES1: list[tuple[Any, str]] = [(apply_I, 'I'), (apply_H, 'H'), (apply_V, 'V')]
 GATES2: list[tuple[Any, str]] = [(apply_H, 'S'), (apply_S, 'H'), (apply_V, 'V')]
 
-def gate_map() -> tuple[dict, dict]:
+def gate_map() -> dict:
     ret = dict()
-    ret2 = dict()
     pauli1_ops = [0b01, 0b10, 0b11, 0b00]
     pauli2_ops: list[tuple[int, int]] = []
     for op1 in pauli1_ops:
@@ -54,28 +53,11 @@ def gate_map() -> tuple[dict, dict]:
                 if state_old != state_new:
                     if (state_old[0]+state_old[1], state_new[0]+state_new[1], ops) not in ret:
                         ret[(state_old[0]+state_old[1], state_new[0]+state_new[1], ops)] = [(gate1, gate2)]
-                        ret2[(state_old[0]+state_old[1], state_new[0]+state_new[1], ops)] = [(gname1, gname2)]
                     else:
                         ret[(state_old[0]+state_old[1], state_new[0]+state_new[1], ops)].append((gate1, gate2))
-                        ret2[(state_old[0]+state_old[1], state_new[0]+state_new[1], ops)].append((gname1, gname2))
-    return ret, ret2
+    return ret
 
-GATE_MAP, GATE_MAP_NAMES = gate_map()
-
-def check_gate_map() -> None:
-    for gate11 in GATES1:
-        for gate12 in GATES2:
-            for gate21 in GATES1:
-                for gate22 in GATES2:
-                    if (gate11, gate12) == (gate21, gate22):
-                        continue
-                    duplicate = True
-                    for k, v in GATE_MAP.items():
-                        if ((gate11, gate12) in v) != ((gate21, gate22) in v):
-                            duplicate = False
-                            break
-                    if duplicate:
-                        print('ERROR, duplicate gates found', (gate11, gate12), (gate21, gate22))
+GATE_MAP = gate_map()
 
 def resolve_2qubits(
         qubits: tuple[int, int], 
@@ -85,10 +67,10 @@ def resolve_2qubits(
     type1 = (node_types[edge1[0]] + node_types[edge1[1]])
     all_gates = []
     priority = -1
-    if type1 in ['CC', '>>', '<<', 'CA', '<A', '>A']: # --> I*.   Ei muutosta
+    if type1 in ['CC', '>>', '<<', 'CA', '<A', '>A']: # --> I*    No change
         all_gates.append((edge1, type1, 'I'+type1[1]))
         priority = 0
-    elif type1 in ['A>', 'A<']: # --> IA                          Ei muutosta 
+    elif type1 in ['A>', 'A<']: # --> IA                          No change
         all_gates.append((edge1, type1, 'CA'))
         all_gates.append((edge1, 'CA', 'IA'))
         priority = 1
@@ -132,7 +114,7 @@ def resolve_3qubits(
             all_gates.append((edge1, 'A<', 'CA'))
             all_gates.append((edge1, 'CA', 'IA'))
             priority = 3
-        elif type2 in ['A>']: # AA> -> I<>, Ei suurta eroa IAA tulokseen
+        elif type2 in ['A>']: # AA> -> I<>, No significant difference to IAA result
             all_gates.append((edge1, 'AA', '<C'))
             all_gates.append((edge2, 'C>', '<>'))
             all_gates.append((edge1, '<<', 'I<'))
@@ -142,7 +124,7 @@ def resolve_3qubits(
             all_gates.append((edge2, 'C<', '><'))
             all_gates.append((edge1, '>>', 'I>'))
             priority = 3
-        elif False and type2 in ['A>', 'A<']: # AA> -> IAA, ei eroa edelliseen
+        elif False and type2 in ['A>', 'A<']: # AA> -> IAA, no significant difference to previous
             all_gates.append((edge2, type2, 'CA'))
             all_gates.append((edge1, 'AC', '<A'))
             all_gates.append((edge1, '<A', 'IA'))
@@ -225,7 +207,6 @@ def min_edge_options(
         node_types: dict[int, str],
         target_qubit: int
         ) -> tuple[list[tuple[tuple[int, int], str, str]], int]:
-    # qubits1 = [node for node in tree.nodes() if tree.degree(node) == 1 and node != target_qubit]
     cut = set(rx.articulation_points(graph))
     min_gates = []
     min_leaf = -1

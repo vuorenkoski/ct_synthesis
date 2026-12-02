@@ -6,7 +6,7 @@ from qiskit import QuantumCircuit
 from qiskit.circuit.library import PermutationGate
 from qiskit.transpiler import CouplingMap
 
-from utils import two_qubit_gate_count, qiskit_to_gate_list, verify_result
+from utils import two_qubit_gate_count, verify_result
 from ct_synthesise_pairs import tableau_to_circuit_pairs
 
 def import_ct_from_stim(tableau, num_logical_qubits):
@@ -69,13 +69,11 @@ for i in [2,3,4,5,6,7,8,9,10]:
             time_sum += running_time
 
             qc = gate_list_to_qiskit(circ, nr_qubits)
-            circ = qiskit_to_gate_list(qc)
             cnot, depth = two_qubit_gate_count(qc)
             cnot_sum += cnot
             cnot_depth_sum += depth
 
-            topo_qiskit = CouplingMap.from_grid(i, i+j)
-            verify_result(circ, tableau_original, topo_qiskit, input_mapping, output_mapping, gate_mapping)
+            verify_result(circ, tableau_original, topo, input_mapping, output_mapping, gate_mapping)
         print(f"{nr_qubits},{round(cnot_sum/rounds, 1)},{round(cnot_depth_sum/rounds, 1)},{round(time_sum/rounds*1000, 1)}")
 
 

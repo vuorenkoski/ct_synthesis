@@ -23,6 +23,9 @@ def tableau_to_circuit_pairs(
     # Output permutation
     perm_out = [-1 for _ in range(num_qubits)]
 
+    # create table graph from device graph
+    qubit_graph = topo.copy()
+
     # Remove non-used qubits
     for g in range(num_qubits):
         remove_qubit = True
@@ -39,13 +42,11 @@ def tableau_to_circuit_pairs(
             removed_gadgets[g] = 1
             removed_qubits[g] = 1
             perm_out[g] = g
+            qubit_graph.remove_node(g)
 
     general_data = (gadget_data, phase_data, removed_gadgets, removed_qubits)
     circ_data = (qc_out, perm_out)
 
-    # create table graph from device graph and remove non-used qubits
-    # qubit_tree = remove_non_used_qubits_from_tree(removed_qubits, tree)
-    qubit_graph = topo.copy()
     # distance measure from the center
     apsp = dict(rx.floyd_warshall(qubit_graph))
 
@@ -84,11 +85,9 @@ def tableau_to_circuit_pairs(
                                 min_pair = pair
 
         # 2) Resolve gadget pair
-#        print(f"Resolving gadget pair {min_gadget_pair} with qubit {min_column} with score {gadget_score}")
         reduce_row(min_pair, min_column, general_data, circ_data, qubit_graph)
 
         # 3) remove node from qubit_graph and remove gadget-pair from remaining_gadgets
-#        print(f"Removing qubit (tree node) {min_column} and gadget pair {min_gadget_pair}")
         qubit_graph.remove_node(min_column)
         removed_gadgets[min_pair] = 1
         removed_qubits[min_column] = 1
@@ -145,11 +144,8 @@ def create_gadget_graph(
         target_qubit: int | None = None
         ) -> tuple[rx.PyGraph, int]:
     gadget_data, phase_data, removed_gadgets, removed_qubits = general_data
-    num_gadgets, num_qubits = gadget_data.shape
     G = qubit_graph.copy()
-    nr_I = 0
-    nodes = list(G.nodes())
-    node_types = get_node_types(G, gadget_data, pair)
+    node_types, nr_I = get_node_types(G, gadget_data, pair)
     quit = False
     while not quit:
         articulation_nodes = set(rx.articulation_points(G))
@@ -182,7 +178,7 @@ def reduce_row(
             break
 
         # Find a leaf and abstract gate sequences to reduce leaf
-        node_types = get_node_types(gadget_graph, gadget_data, pair)
+        node_types, _ = get_node_types(gadget_graph, gadget_data, pair)
         abs_gates, qubit = min_edge_options(gadget_graph, node_types, target_qubit)
 
         for edge, type_old, type_new in abs_gates:
@@ -211,12 +207,14 @@ def get_node_types(
         gadget_graph: rx.PyGraph, 
         gadget_data: np.ndarray, 
         pair: int
-        ) -> dict[int, str]:
+        ) -> tuple[dict[int, str],int]:
     num_gadgets, num_qubits = gadget_data.shape
     node_types = {}
+    nrI = 0
     for q in gadget_graph.node_indices():
         if gadget_data[pair, q] == 0 and gadget_data[pair + num_qubits, q] == 0:
             node_types[q] = 'I'
+            nrI += 1
         elif gadget_data[pair, q] != 0 and gadget_data[pair + num_qubits, q] == 0:
             node_types[q] = '>'
         elif gadget_data[pair, q] == 0 and gadget_data[pair + num_qubits, q] != 0:
@@ -225,7 +223,7 @@ def get_node_types(
             node_types[q] = 'A'
         else:
             node_types[q] = 'C'
-    return node_types
+    return node_types, nrI
 
 def add_single_gate_to_circuit(
         qc_out: list[tuple[str, tuple[int, ...]]], 
