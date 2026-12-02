@@ -1,4 +1,7 @@
-# Python scripts to benchmark algorithms for syntheisisng Cliffored circuit from Clifford tableau
+# Python scripts to benchmark algorithms for synthesising Clifford circuit from Clifford tableau
+
+- Target architecture: square lattice of (2, 2), (2, 3), (3, 3), (3, 4), (4, 4), (4, 5), (5, 5), (5, 6), (6, 6), (6, 7), (7, 7), (7, 8), (8, 8), (8, 9), (9, 9), (9, 10) and (10, 10)
+- 100 random clifford tableaus of each size 
 
 ## Proposed
 
