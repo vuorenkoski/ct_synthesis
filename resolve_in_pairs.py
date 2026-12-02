@@ -1,7 +1,7 @@
 from typing import Any
 
+import rustworkx as rx
 import networkx as nx
-import random
 from gates import apply_S, apply_H, apply_V, apply_Sdg, apply_cnot, apply_I, apply_Vdg
 
 
@@ -118,32 +118,6 @@ def check_gate_map() -> None:
                     if duplicate:
                         print('ERROR, duplicate gates found', (gate11, gate12), (gate21, gate22))
 
-def anticommuting_leaf(
-        tree: nx.Graph
-        ) -> list[int]:
-    ret = []
-    for node in tree.nodes():
-        if tree.degree(node) == 1 and tree.nodes[node]['type'] == 'A':
-            ret.append(node)
-    return ret
-
-def leafs(
-        tree: nx.Graph
-        ) -> list[int]:
-    ret = []
-    for node in tree.nodes():
-        if tree.degree(node) == 1:
-            ret.append(node)
-    return ret
-
-def leaf(
-        tree: nx.Graph
-        ) -> int | None:
-    for node in tree.nodes():
-        if tree.degree(node) == 1:
-            return node
-    return None
-
 def get_edge_type(
         tree: nx.Graph, 
         edge: tuple[int, int]
@@ -153,41 +127,12 @@ def get_edge_type(
     type2 = tree.nodes[node2]['type']
     return type1+type2
 
-def number_of_ac_terms(
-        tree: nx.Graph
-        ) -> int:
-    count = 0
-    for node in tree.nodes():
-        if tree.nodes[node]['type'] == 'A':
-            count += 1
-    return count
-
-def random_tree(
-        nr_qubits: int, 
-        seed: int | None=None
-        ) -> nx.Graph:
-    tree = nx.random_labeled_tree(nr_qubits, seed=seed)
-    if seed is not None:
-        random.seed(seed)
-    for i in range(nr_qubits):
-        if tree.degree(i) > 1:
-            tree.nodes[i]['type'] = random.choice(['A', 'C', '<', '>', 'I'])
-        else:
-            tree.nodes[i]['type'] = random.choice(['A', 'C', '<', '>'])
-    while anticommuting_leaf(tree) is None or number_of_ac_terms(tree) % 2 == 0:
-        for i in range(nr_qubits):
-            if tree.degree(i) > 1:
-                tree.nodes[i]['type'] = random.choice(['A', 'C', '<', '>', 'I'])
-            else:
-                tree.nodes[i]['type'] = random.choice(['A', 'C', '<', '>'])
-    return tree
-
 def resolve_2qubits(
         qubits: tuple[int, int], 
-        tree: nx.Graph
+        node_types: dict[int, str]
         ) -> tuple[list[tuple[tuple[int, int], str, str]], int, str]:
     edge1 = (qubits[0],qubits[1])
-    type1 = get_edge_type(tree, edge1)
+    type1 = (node_types[edge1[0]] + node_types[edge1[1]])
     all_gates = []
     priority = -1
     if type1 in ['CC', '>>', '<<', 'CA', '<A', '>A']: # --> I*.   Ei muutosta
@@ -218,12 +163,12 @@ def resolve_2qubits(
 
 def resolve_3qubits(
         qubits: tuple[int, int, int], 
-        tree: nx.Graph
+        node_types: dict[int, str]
         ) -> tuple[list[tuple[tuple[int, int], str, str]], int, str]:
     edge1 = (qubits[0],qubits[1])
     edge2 = (qubits[1],qubits[2])
-    type1 = get_edge_type(tree, edge1)
-    type2 = get_edge_type(tree, edge2)
+    type1 = (node_types[edge1[0]] + node_types[edge1[1]])
+    type2 = (node_types[edge2[0]] + node_types[edge2[1]])
     all_gates = []
     priority = -1
     if type1 == 'AA':
@@ -326,142 +271,41 @@ def resolve_3qubits(
     return all_gates, priority, type1 + type2[1]
 
 def min_edge_options(
-        tree: nx.Graph, 
+        graph: rx.PyGraph, 
+        node_types: dict[int, str],
         target_qubit: int
         ) -> list[list[tuple[tuple[int, int], str, str]]]:
     # qubits1 = [node for node in tree.nodes() if tree.degree(node) == 1 and node != target_qubit]
-    cut = set(nx.articulation_points(tree))
+    cut = set(rx.articulation_points(graph))
     min_gates = []
     min_leaf = -1
     min_priority = -1
-    for q1 in tree.nodes(): 
+    for q1 in graph.nodes(): 
         if q1 in cut or q1 == target_qubit:
             continue
-        q2 = next(tree.neighbors(q1))
+        q2 = graph.neighbors(q1)[0]
 
         # Check 2 qubit options
-        gates, priority, etype = resolve_2qubits((q1,q2), tree)
+        gates, priority, etype = resolve_2qubits((q1,q2), node_types)
         if priority != -1:
             if min_priority == -1 or min_priority > priority:
                 min_gates = gates
                 min_priority = priority
                 min_leaf = q1
         # Check 3 qubit options
-        qubits3 = [q3 for q3 in tree.neighbors(q2) if q3 != q1]
+        qubits3 = [q3 for q3 in graph.neighbors(q2) if q3 != q1]
         for q3 in qubits3:
-            gates, priority,etype = resolve_3qubits((q1,q2,q3), tree)
+            gates, priority,etype = resolve_3qubits((q1,q2,q3), node_types)
             if priority != -1:
                 if min_priority == -1 or min_priority > priority:
                     min_gates = gates
                     min_priority = priority
                     min_leaf = q1
     if min_gates == []:
-        print('ERROR. no edge options found. tree has nodes:', tree.nodes(), 'edges:', tree.edges())
+        print('ERROR. no edge options found. graph has nodes:', graph.nodes(), 'edges:', graph.edges())
         print('target qubit:', target_qubit)
-        for n in tree.nodes():
-            print('node', n, 'type', tree.nodes[n]['type'])
+        for n in graph.nodes():
+            print('node', n, 'type', node_types[n])
         input()
     return min_gates, min_leaf
 
-def append_gates_to_tree(
-        tree: nx.Graph, 
-        gates: list[tuple[tuple[int, int], str, str]]
-        ) -> None:
-    G = state_graph()
-    for edge, type_old, type_new in gates:
-        if type_old != get_edge_type(tree, edge):
-            print('ERROR, old gate does not match')
-            input()
-        if type_new not in list(G.neighbors(type_old)):
-            print('ERROR, illegal transition', type_old, type_new, 'new should be', list(G.neighbors(type_old)))
-            input()
-        if tree.degree(edge[0])==1 and type_new[0] == 'I':
-            tree.remove_node(edge[0])
-            tree.nodes[edge[1]]['type'] = type_new[1]
-        else:            
-            tree.nodes[edge[0]]['type'] = type_new[0]
-            tree.nodes[edge[1]]['type'] = type_new[1]
-
-def resolve_in_pairs(
-        tree: nx.Graph, 
-        target_qubit: int
-        ) -> tuple[int, list[tuple[tuple[int, int], str, str]]]:
-    all_steps = 0
-    all_gates = []
-    while len(tree.nodes()) > 1:
-        options_gates = min_edge_options(tree, target_qubit)
-        gates = options_gates[0]
-        append_gates_to_tree(tree, gates)
-        all_steps += len(gates)
-        all_gates.extend(gates)
-    # check that all gates are valid transitions
-    for edge, type_old, type_new in all_gates:
-        if not STATE_GRAPH.has_edge(type_old, type_new):
-            print('ERROR, illegal transition', type_old, type_new, 'new should be', list(STATE_GRAPH.neighbors(type_old)))
-            input()
-    return all_steps, all_gates
-
-def test() -> None:
-    nr_qubits = 40
-    rounds = 300
-
-    steps_sum_all = 0
-    steps_sum_maac = 0
-    steps_sum_miac = 0
-    steps_sum_mac = 0
-    steps_sum_mic = 0
-    ac_present = 0
-    for i in range(rounds):
-        tree = random_tree(nr_qubits)
-        target_qubits = anticommuting_leaf(tree)
-        #print(f"Target qubit: {target_qubit}")
-        #for node in tree.nodes():
-        #    print(f"Node: {node}, Type: {tree.nodes[node]['type']}, Degree: {tree.degree(node)}, Neighbors: {list(tree.neighbors(node))}")
-        #print()
-
-        if len(target_qubits) > 0:
-            ac_present += 1
-        min_steps_ac = 0
-        min_steps_c = 0
-        max_steps_ac = 0
-        max_steps_c = 0
-        min_all_steps = 0
-        min_all_gates = None
-        min_target = None
-        for qubit in leafs(tree):
-            steps, gates = resolve_in_pairs(tree.copy(), qubit)
-#            print(f"Qubit: {qubit}, Steps: {steps}, Gates: {gates}")
-#            input("Press Enter to continue...")
-            if steps < min_all_steps or min_all_steps == 0:
-                min_all_steps = steps
-                min_all_gates = gates
-                min_target = qubit
-            if qubit in target_qubits:
-                if min_steps_ac == 0 or steps < min_steps_ac:
-                    min_steps_ac = steps
-                if max_steps_ac == 0 or steps > max_steps_ac:
-                    max_steps_ac = steps
-            else:
-                if min_steps_c == 0 or steps < min_steps_c:
-                    min_steps_c = steps
-                if max_steps_c == 0 or steps > max_steps_c:
-                    max_steps_c = steps
-        steps_sum_maac += max_steps_ac
-        steps_sum_miac += min_steps_ac
-        steps_sum_mic += min_steps_c
-        steps_sum_mac += max_steps_c
-        steps_sum_all += min_all_steps
-#        qubit2 = list(tree.neighbors(qubit))[0]
-#        print(f"Type: {tree.nodes[qubit]['type']+tree.nodes[qubit2]['type']}")
-
-    print(f"AC max: {round(steps_sum_maac/ac_present,1)}")
-    print(f"AC min: {round(steps_sum_miac/ac_present,1)}")
-    print(f"C max: {round(steps_sum_mac/rounds,1)}")
-    print(f"C min: {round(steps_sum_mic/rounds,1)}")
-    print(f"All min: {round(steps_sum_all/rounds,1)}")
-
-# check_gate_map()
-# test()
-#for key in GATE_MAP:
-#    if key[0] == '<A' and key[1] == 'IA':
-#        print(key, GATE_MAP[key])
