@@ -8,7 +8,6 @@ from qiskit.circuit.library import PermutationGate
 from qiskit.transpiler import CouplingMap
 
 from utils import two_qubit_gate_count, qiskit_to_gate_list, reverse_mapping, verify_result, ct_stim_to_qiskit
-from mapping_pairs import construct_tree_pairs
 from ct_synthesise_pairs import tableau_to_circuit_pairs
 
 def import_ct_from_stim(tableau, num_logical_qubits):
@@ -71,11 +70,9 @@ for i in [2,3,4,5,6,7,8,9,10]:
 
             tab = tableau_original.inverse()    
             topo_graph = coupling_map_to_graph(topo)
-            root_pairs, tree_pairs = construct_tree_pairs(topo_graph, nr_qubits)
-
             gadget_data, phase_data = import_ct_from_stim(tab, nr_qubits)
             start = time.time()
-            circ, output_mapping = tableau_to_circuit_pairs(gadget_data, phase_data, topo_graph, allow_permutation=True)
+            circ, output_mapping = tableau_to_circuit_pairs(gadget_data, phase_data, topo_graph, allow_permutation=False)
             running_time = time.time() - start
             time_sum += running_time
 

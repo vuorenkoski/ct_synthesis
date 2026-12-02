@@ -8,7 +8,7 @@ from resolve_in_pairs import min_edge_options, GATE_MAP
 def tableau_to_circuit_pairs(
         gadget_data: np.ndarray, 
         phase_data: np.ndarray, 
-        tree: nx.Graph, 
+        topo: nx.Graph, 
         allow_permutation: bool=True
         ) -> tuple[list[tuple[str, tuple[int, ...]]], list[int]]:
     num_qubits = gadget_data.shape[1]
@@ -45,26 +45,27 @@ def tableau_to_circuit_pairs(
 
     # create table graph from device graph and remove non-used qubits
     # qubit_tree = remove_non_used_qubits_from_tree(removed_qubits, tree)
-    qubit_tree = tree.copy()
+    qubit_graph = topo.copy()
 
     # distance measure from the center
-    apsp = dict(nx.floyd_warshall(qubit_tree))
+    apsp = dict(nx.floyd_warshall(qubit_graph))
 
     # Main loop of the algorithm. We will keep removing gadget pairs until all gadget pairs 
     # are removed and all qubits are mapped.  
-    while len(qubit_tree.nodes) > 1:
+    while len(qubit_graph.nodes) > 1:
 
         # 1) select which pair to remove and which is target qubit for that row
         gadget_pair_scores = dict()
         for x in range(num_qubits):
             if removed_gadgets[x] == 0:
-                gadget_pair_scores[x] = gadget_pair_score(general_data, qubit_tree, x)
+                gadget_pair_scores[x] = gadget_pair_score(general_data, qubit_graph, x)
         min_column, min_node_score, min_pair, min_gadget_score = -1, -1, -1, -1
+        articulation_nodes = set(nx.articulation_points(qubit_graph))
         for column in range(num_qubits):
-            if (column in qubit_tree) and column not in nx.articulation_points(qubit_tree):
+            if (column in qubit_graph) and column not in articulation_nodes:
                 node_score = 0
                 for j in range(num_qubits):
-                    if (j in qubit_tree):
+                    if (j in qubit_graph):
                         node_score -= apsp[column][j]
                 if allow_permutation:
                     for pair in range(num_qubits):
@@ -90,11 +91,11 @@ def tableau_to_circuit_pairs(
 
         # 2) Resolve gadget pair
 #        print(f"Resolving gadget pair {min_gadget_pair} with qubit {min_column} with score {gadget_score}")
-        reduce_row(min_pair, min_column, general_data, circ_data, qubit_tree)
+        reduce_row(min_pair, min_column, general_data, circ_data, qubit_graph)
 
-        # 3) remove leaf from qubit_tree and remove gadget-pair from remaining_gadgets
+        # 3) remove node from qubit_graph and remove gadget-pair from remaining_gadgets
 #        print(f"Removing qubit (tree node) {min_column} and gadget pair {min_gadget_pair}")
-        qubit_tree.remove_node(min_column)
+        qubit_graph.remove_node(min_column)
         removed_gadgets[min_pair] = 1
         removed_qubits[min_column] = 1
         # Update permutation
@@ -106,7 +107,7 @@ def tableau_to_circuit_pairs(
         if removed_gadgets[g] == 0:
             gadget = g
             break
-    last_leg = list(qubit_tree.nodes())[0]
+    last_leg = list(qubit_graph.nodes())[0]
     if gadget_data[gadget, last_leg] == 0b11:
         add_gate_to_circuit_and_tableau(apply_S, last_leg, gadget_data, phase_data, qc_out, removed_gadgets)
     elif gadget_data[gadget, last_leg] == 0b10:
@@ -137,22 +138,22 @@ def tableau_to_circuit_pairs(
 
 def gadget_pair_score(
         general_data: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray], 
-        qubit_tree: nx.Graph, 
+        qubit_graph: nx.Graph, 
         pair: int, 
         target_qubit: int=None
         ) -> int:
-    gadget_tree, nr_I = create_gadget_tree_graph(general_data, qubit_tree, pair, target_qubit)
+    gadget_tree, nr_I = create_gadget_graph(general_data, qubit_graph, pair, target_qubit)
     return len(gadget_tree.nodes())+nr_I
 
-def create_gadget_tree_graph(
+def create_gadget_graph(
         general_data: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray], 
-        qubit_tree: nx.Graph, 
+        qubit_graph: nx.Graph, 
         pair: int,
         target_qubit: int=None
         ) -> tuple[nx.Graph, int]:
     gadget_data, phase_data, removed_gadgets, removed_qubits = general_data
     num_gadgets, num_qubits = gadget_data.shape
-    G = qubit_tree.copy()
+    G = qubit_graph.copy()
     nr_I = 0
     nodes = list(G.nodes())
     for q in nodes:
@@ -170,11 +171,12 @@ def create_gadget_tree_graph(
 
     quit = False
     while not quit:
-        leafs = [q for q in G.nodes() if q not in nx.articulation_points(G) and q!=target_qubit]
-        if len(leafs)==0:
+        articulation_nodes = set(nx.articulation_points(G))
+        non_cutting = [q for q in G.nodes() if q not in articulation_nodes and q!=target_qubit]
+        if len(non_cutting)==0:
             break
         quit = True
-        for q in leafs:
+        for q in non_cutting:
             if G.nodes[q]['type'] == 'I':
                 nr_I -= 1
                 quit = False
@@ -187,19 +189,19 @@ def reduce_row(
         target_qubit: int, 
         general_data: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray], 
         circ_data: tuple[list[tuple[str, tuple[int, ...]]], list[int]], 
-        qubit_tree: nx.Graph
+        qubit_graph: nx.Graph
         ) -> None:
     gadget_data, phase_data, removed_gadgets, removed_qubits = general_data
     num_gadgets, num_qubits = gadget_data.shape
     qc_out, perm_out = circ_data
 
-    gadget_tree, nr_I = create_gadget_tree_graph(general_data, qubit_tree, pair, target_qubit)
+    gadget_graph, nr_I = create_gadget_graph(general_data, qubit_graph, pair, target_qubit)
     while True:
-        if len(gadget_tree.nodes()) < 2: # Only target_qubit left, we are done
+        if len(gadget_graph.nodes()) < 2: # Only target_qubit left, we are done
             break
 
         # Find a leaf and abstract gate sequences to reduce leaf
-        abs_gates, qubit = min_edge_options(gadget_tree, target_qubit)
+        abs_gates, qubit = min_edge_options(gadget_graph, target_qubit)
 
         for edge, type_old, type_new in abs_gates:
             current_paulis = ((int(gadget_data[pair, edge[0]]), int(gadget_data[pair, edge[1]])), (int(gadget_data[pair+num_qubits, edge[0]]), int(gadget_data[pair+num_qubits, edge[1]])))
@@ -209,8 +211,8 @@ def reduce_row(
             circ_gates = gate_options[0] # Just take the first option for now
             # Execute best circuit gate sequnce
             add_cnot_and_single_qubit_gates(edge, circ_gates, general_data, circ_data) 
-        gadget_tree.remove_node(qubit)
-        update_gadget_tree(gadget_tree, general_data, pair)
+        gadget_graph.remove_node(qubit)
+        update_gadget_graph(gadget_graph, general_data, pair)
     # Change last leg to Z/X
     last_leg = -1
     for q in range(num_qubits):
@@ -224,24 +226,24 @@ def reduce_row(
     if gadget_data[pair+num_qubits, last_leg] == 0b11:
         add_gate_to_circuit_and_tableau(apply_V, last_leg, gadget_data, phase_data, qc_out)
 
-def update_gadget_tree(
-        gadget_tree: nx.Graph, 
+def update_gadget_graph(
+        gadget_graph: nx.Graph, 
         general_data: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray], 
         pair: int
         ) -> None:
     gadget_data, phase_data, removed_gadgets, removed_qubits = general_data
     num_gadgets, num_qubits = gadget_data.shape
-    for q in list(gadget_tree.nodes()):
+    for q in gadget_graph.nodes():
         if gadget_data[pair, q] == 0 and gadget_data[pair + num_qubits, q] == 0:
-            gadget_tree.nodes[q]['type'] = 'I'
+            gadget_graph.nodes[q]['type'] = 'I'
         elif gadget_data[pair, q] != 0 and gadget_data[pair + num_qubits, q] == 0:
-            gadget_tree.nodes[q]['type'] = '>'
+            gadget_graph.nodes[q]['type'] = '>'
         elif gadget_data[pair, q] == 0 and gadget_data[pair + num_qubits, q] != 0:
-            gadget_tree.nodes[q]['type'] = '<'
+            gadget_graph.nodes[q]['type'] = '<'
         elif gadget_data[pair, q] != gadget_data[pair + num_qubits, q]:
-            gadget_tree.nodes[q]['type'] = 'A'
+            gadget_graph.nodes[q]['type'] = 'A'
         else:
-            gadget_tree.nodes[q]['type'] = 'C'
+            gadget_graph.nodes[q]['type'] = 'C'
 
 def add_single_gate_to_circuit(
         qc_out: list[tuple[str, tuple[int, ...]]], 

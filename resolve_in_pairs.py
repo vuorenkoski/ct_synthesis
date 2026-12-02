@@ -330,12 +330,14 @@ def min_edge_options(
         target_qubit: int
         ) -> list[list[tuple[tuple[int, int], str, str]]]:
     # qubits1 = [node for node in tree.nodes() if tree.degree(node) == 1 and node != target_qubit]
-    qubits1 = [node for node in tree.nodes() if node not in nx.articulation_points(tree) and node != target_qubit]
+    cut = set(nx.articulation_points(tree))
     min_gates = []
     min_leaf = -1
     min_priority = -1
-    for q1 in qubits1:
-        q2 = list(tree.neighbors(q1))[0]
+    for q1 in tree.nodes(): 
+        if q1 in cut or q1 == target_qubit:
+            continue
+        q2 = next(tree.neighbors(q1))
 
         # Check 2 qubit options
         gates, priority, etype = resolve_2qubits((q1,q2), tree)
@@ -358,8 +360,6 @@ def min_edge_options(
         print('target qubit:', target_qubit)
         for n in tree.nodes():
             print('node', n, 'type', tree.nodes[n]['type'])
-        for q1 in qubits1:
-            print('ERROR. no edge options found for leaf qubits', q1, 'with neighbours:', list(tree.neighbors(q1)))
         input()
     return min_gates, min_leaf
 

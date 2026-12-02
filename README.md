@@ -1,5 +1,12 @@
 # Python scripts to benchmark algorithms for syntheisisng Cliffored circuit from Clifford tableau
 
+## Proposed
+
+```
+pip install qiskit stim
+python3 pauliopt_bm.py
+```
+
 ## Pauliopt
 D. Winderl, Q. Huang, A. Meijer–van de Griend, R. Yeung (2024) Architecture-Aware Synthesis of Stabilizer Circuits from Clifford Tableaus <https://arxiv.org/abs/2309.08972>
 
