@@ -4,7 +4,7 @@
 
 ```
 pip install qiskit stim
-python3 pauliopt_bm.py
+python3 ours_bm.py
 ```
 
 ## Pauliopt
@@ -25,7 +25,7 @@ python qiskit_ag_bm.py
 ```
 
 ## Qiskit B
-S. Bravyi, S. Hu, D. Maslov, R. Shaydulin (2021) Clifford Circuit Optimization with Templates and Symbolic Pauli Gates <https://quantum.cloud.ibm.com/docs/en/api/qiskit/synthesis>
+S. Bravyi, S. Hu, D. Maslov, R. Shaydulin (2021) Clifford Circuit Optimization with Templates and Symbolic Pauli Gates <https://arxiv.org/abs/2105.02291>
 
 ```
 pip install qiskit stim
@@ -45,7 +45,7 @@ python rustiq_bm.py
 E. van den Berg (2021) A simple method for sampling random Clifford operators <https://arxiv.org/abs/2008.06011>
 
 ```
-pip install stim qiskit
+pip install qiskit stim
 python stim_bm.py 
 ```
 
