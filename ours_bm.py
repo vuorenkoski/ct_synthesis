@@ -6,7 +6,7 @@ from qiskit import QuantumCircuit
 from qiskit.circuit.library import PermutationGate
 from qiskit.transpiler import CouplingMap
 
-from utils import two_qubit_gate_count, qiskit_to_gate_list, reverse_mapping, verify_result, ct_stim_to_qiskit
+from utils import two_qubit_gate_count, qiskit_to_gate_list, verify_result
 from ct_synthesise_pairs import tableau_to_circuit_pairs
 
 def import_ct_from_stim(tableau, num_logical_qubits):
@@ -64,7 +64,7 @@ for i in [2,3,4,5,6,7,8,9,10]:
             tab = tableau_original.inverse()    
             gadget_data, phase_data = import_ct_from_stim(tab, nr_qubits)
             start = time.time()
-            circ, output_mapping = tableau_to_circuit_pairs(gadget_data, phase_data, topo.graph.to_undirected(), allow_permutation=False)
+            circ, output_mapping = tableau_to_circuit_pairs(gadget_data, phase_data, topo.graph.to_undirected(), allow_permutation=True)
             running_time = time.time() - start
             time_sum += running_time
 

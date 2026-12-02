@@ -12,7 +12,7 @@ def tableau_to_circuit_pairs(
         allow_permutation: bool=True
         ) -> tuple[list[tuple[str, tuple[int, ...]]], list[int]]:
     num_qubits = gadget_data.shape[1]
-    qc_out = []
+    qc_out: list[tuple[str, tuple[int, ...]]] = []
 
     # Create algorithm datastructures
 
@@ -65,7 +65,7 @@ def tableau_to_circuit_pairs(
                 node_score = 0
                 for j in range(num_qubits):
                     if (j in qubit_graph.nodes()):
-                        node_score -= apsp[column][j]
+                        node_score -= int(apsp[column][j])
                 if not allow_permutation:
                     if min_node_score == -1 or min_node_score > node_score or (min_node_score == node_score and min_gadget_score > gadget_pair_scores[column]):
                         min_column = column
@@ -142,7 +142,7 @@ def create_gadget_graph(
         general_data: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray], 
         qubit_graph: rx.PyGraph, 
         pair: int,
-        target_qubit: int=None
+        target_qubit: int | None = None
         ) -> tuple[rx.PyGraph, int]:
     gadget_data, phase_data, removed_gadgets, removed_qubits = general_data
     num_gadgets, num_qubits = gadget_data.shape
@@ -227,25 +227,6 @@ def get_node_types(
             node_types[q] = 'C'
     return node_types
 
-def update_gadget_graph(
-        gadget_graph: rx.PyGraph, 
-        general_data: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray], 
-        pair: int
-        ) -> None:
-    gadget_data, phase_data, removed_gadgets, removed_qubits = general_data
-    num_gadgets, num_qubits = gadget_data.shape
-    for q in gadget_graph.nodes():
-        if gadget_data[pair, q] == 0 and gadget_data[pair + num_qubits, q] == 0:
-            gadget_graph.nodes[q]['type'] = 'I'
-        elif gadget_data[pair, q] != 0 and gadget_data[pair + num_qubits, q] == 0:
-            gadget_graph.nodes[q]['type'] = '>'
-        elif gadget_data[pair, q] == 0 and gadget_data[pair + num_qubits, q] != 0:
-            gadget_graph.nodes[q]['type'] = '<'
-        elif gadget_data[pair, q] != gadget_data[pair + num_qubits, q]:
-            gadget_graph.nodes[q]['type'] = 'A'
-        else:
-            gadget_graph.nodes[q]['type'] = 'C'
-
 def add_single_gate_to_circuit(
         qc_out: list[tuple[str, tuple[int, ...]]], 
         gate: Any, 
@@ -279,7 +260,7 @@ def add_gate_to_circuit_and_tableau(
         gadget_data: np.ndarray, 
         phase_data: np.ndarray, 
         qc_out: list[tuple[str, tuple[int, ...]]],
-        removed_gadgets: np.ndarray=None,
+        removed_gadgets: np.ndarray | None = None,
         ) -> None:
     add_single_gate_to_circuit(qc_out, gate, qubit)
     append_single_gate_to_tableau(gate, qubit, gadget_data, phase_data, removed_gadgets)
@@ -289,7 +270,7 @@ def append_single_gate_to_tableau(
         qubit: int, 
         gadget_data: np.ndarray, 
         phase_data: np.ndarray,
-        removed_gadgets: np.ndarray = None,
+        removed_gadgets: np.ndarray | None = None,
         ) -> None:
     if gate == apply_S:
         gate = apply_S

@@ -1,7 +1,7 @@
 from typing import Any
 import rustworkx as rx
 
-from gates import apply_S, apply_H, apply_V, apply_Sdg, apply_cnot, apply_I, apply_Vdg
+from gates import apply_S, apply_H, apply_V, apply_cnot, apply_I
 
 GATES1: list[tuple[Any, str]] = [(apply_I, 'I'), (apply_H, 'H'), (apply_V, 'V')]
 GATES2: list[tuple[Any, str]] = [(apply_H, 'S'), (apply_S, 'H'), (apply_V, 'V')]
@@ -10,14 +10,14 @@ def gate_map() -> tuple[dict, dict]:
     ret = dict()
     ret2 = dict()
     pauli1_ops = [0b01, 0b10, 0b11, 0b00]
-    pauli2_ops = []
+    pauli2_ops: list[tuple[int, int]] = []
     for op1 in pauli1_ops:
         for op2 in pauli1_ops:
             pauli2_ops.append((op1, op2))
-    pauli4_ops = []
-    for op1 in pauli2_ops:
-        for op2 in pauli2_ops:
-            pauli4_ops.append((op1, op2))
+    pauli4_ops: list[tuple[tuple[int, int], tuple[int, int]]] = []
+    for op21 in pauli2_ops:
+        for op22 in pauli2_ops:
+            pauli4_ops.append((op21, op22))
     pauli4_ops.remove(((0b00, 0b00), (0b00, 0b00)))
     for ops in pauli4_ops:
         state_old = [' ', ' ']
@@ -224,7 +224,7 @@ def min_edge_options(
         graph: rx.PyGraph, 
         node_types: dict[int, str],
         target_qubit: int
-        ) -> list[list[tuple[tuple[int, int], str, str]]]:
+        ) -> tuple[list[tuple[tuple[int, int], str, str]], int]:
     # qubits1 = [node for node in tree.nodes() if tree.degree(node) == 1 and node != target_qubit]
     cut = set(rx.articulation_points(graph))
     min_gates = []
