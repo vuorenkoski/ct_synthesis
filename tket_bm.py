@@ -1,5 +1,5 @@
 import time
-import stim
+import stim_bm
 import math
 
 from qiskit.transpiler import CouplingMap
@@ -73,7 +73,7 @@ for i in [2,3,4,5,6,7,8,9,10]:
         cnot_sum = 0
         cnot_depth_sum = 0
         for k in range(rounds):
-            tableau_original = stim.Tableau.random(nr_qubits)
+            tableau_original = stim_bm.Tableau.random(nr_qubits)
             input_mapping = list(range(nr_qubits))
             output_mapping = list(range(nr_qubits))
             gate_mapping = list(range(nr_qubits))

@@ -1,20 +1,21 @@
 import time
-import stim
+import stim_bm
 
 from qiskit import generate_preset_pass_manager
-from qiskit.synthesis.clifford import synth_clifford_full
+from qiskit.synthesis.clifford import synth_clifford_ag
 from qiskit.transpiler import CouplingMap, PassManager
 from qiskit.providers.fake_provider import GenericBackendV2
 from utils import two_qubit_gate_count, qiskit_to_gate_list, ct_stim_to_qiskit, reverse_mapping, verify_result
 
 # https://quantum.cloud.ibm.com/docs/en/api/qiskit/synthesis
-# Sergey Bravyi, Shaohan Hu, Dmitri Maslov, Ruslan Shaydulin (2021) Clifford Circuit Optimization with Templates and Symbolic Pauli Gates
+# S. Aaronson, D. Gottesman (2004) Improved Simulation of Stabilizer Circuits, Phys. Rev. A 70, 052328
 rounds = 100
 for i in [2,3,4,5,6,7,8,9,10]:
     for j in [0,1]:
         topo = CouplingMap.from_grid(i, i+j)
         nr_qubits = i*(i+j)
         clifford_basis = ["id", "cx", "s", "sx", "sxdg", "sdg", "h"]
+
         backend = GenericBackendV2(
             num_qubits=nr_qubits,
             basis_gates=clifford_basis,
@@ -38,14 +39,14 @@ for i in [2,3,4,5,6,7,8,9,10]:
         cnot_sum = 0
         cnot_depth_sum = 0
         for k in range(rounds):
-            tableau_original = stim.Tableau.random(nr_qubits)
+            tableau_original = stim_bm.Tableau.random(nr_qubits)
             input_mapping = list(range(nr_qubits))
             output_mapping = list(range(nr_qubits))
             gate_mapping = list(range(nr_qubits))
             tableau = ct_stim_to_qiskit(tableau_original)
 
             start = time.time()
-            qc = synth_clifford_full(tableau)
+            qc = synth_clifford_ag(tableau)
             transpiled_circuit = pass_manager.run(qc)
             running_time = time.time() - start
 
