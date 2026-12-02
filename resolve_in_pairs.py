@@ -1,27 +1,7 @@
 from typing import Any
-
 import rustworkx as rx
-import networkx as nx
+
 from gates import apply_S, apply_H, apply_V, apply_Sdg, apply_cnot, apply_I, apply_Vdg
-
-
-def state_graph() -> nx.Graph:
-    edges = [('CI','CC'), ('IC','CC'), ('<I','<<'), ('>I','>>'), ('I<','<<'), ('I>','>>'), 
-
-             ('C<','AA'), ('C>','AA'), ('>C','AA'), ('<C','AA'), ('<>','AA'), ('><','AA'), 
-             ('C<','C>'), ('C<','><'), ('C>','<>'), ('<C','>C'), ('<C','<>'), ('>C','><'), 
-
-             ('AI','AC'), ('IA','CA'), 
-             ('A<','AC'), ('<A','AC'), ('A<','CA'), ('<A','CA'), ('A<','AI'), ('<A','IA'), 
-             ('A>','AC'), ('>A','AC'), ('A>','CA'), ('>A','CA'), ('A>','AI'), ('>A','IA'), 
-
-             ('A>','A<'), ('A<','A>'), ('<A','>A'), ('>A','<A'),
-             ('A>','<A'), ('A<','>A')
-             ]
-    G = nx.Graph()
-    G.add_edges_from(edges)
-    return G
-STATE_GRAPH = state_graph()
 
 GATES1: list[tuple[Any, str]] = [(apply_I, 'I'), (apply_H, 'H'), (apply_V, 'V')]
 GATES2: list[tuple[Any, str]] = [(apply_H, 'S'), (apply_S, 'H'), (apply_V, 'V')]
@@ -78,27 +58,6 @@ def gate_map() -> tuple[dict, dict]:
                     else:
                         ret[(state_old[0]+state_old[1], state_new[0]+state_new[1], ops)].append((gate1, gate2))
                         ret2[(state_old[0]+state_old[1], state_new[0]+state_new[1], ops)].append((gname1, gname2))
-
-    # check that each edge in state graph is in dict
-    edges = [(u, v) for u, v in STATE_GRAPH.edges()] + [(v, u) for u, v in STATE_GRAPH.edges()]
-    for edge in edges:
-        found = False
-        for key in ret:
-            if key[0] == edge[0] and key[1] == edge[1]:
-                found = True
-                break
-        if not found:
-            print('ERROR, edge not found in gate map', edge)
-            input()
-
-    # check that each edge in dict is in state graph
-    for key in ret:
-        if key[0] not in STATE_GRAPH.nodes() or key[1] not in STATE_GRAPH.nodes():
-            print('ERROR, node not found in state graph', key)
-            input()
-        if not STATE_GRAPH.has_edge(key[0], key[1]):
-            print('ERROR, edge not found in state graph', key)
-            input()
     return ret, ret2
 
 GATE_MAP, GATE_MAP_NAMES = gate_map()
@@ -117,15 +76,6 @@ def check_gate_map() -> None:
                             break
                     if duplicate:
                         print('ERROR, duplicate gates found', (gate11, gate12), (gate21, gate22))
-
-def get_edge_type(
-        tree: nx.Graph, 
-        edge: tuple[int, int]
-        ) -> str:
-    node1, node2 = edge
-    type1 = tree.nodes[node1]['type']
-    type2 = tree.nodes[node2]['type']
-    return type1+type2
 
 def resolve_2qubits(
         qubits: tuple[int, int], 
@@ -280,7 +230,7 @@ def min_edge_options(
     min_gates = []
     min_leaf = -1
     min_priority = -1
-    for q1 in graph.nodes(): 
+    for q1 in graph.node_indices(): 
         if q1 in cut or q1 == target_qubit:
             continue
         q2 = graph.neighbors(q1)[0]

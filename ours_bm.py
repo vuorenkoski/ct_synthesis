@@ -1,7 +1,6 @@
 import time
 import stim
 import numpy as np
-import networkx as nx
 
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import PermutationGate
@@ -23,12 +22,6 @@ def import_ct_from_stim(tableau, num_logical_qubits):
         phase_data[i] = conversion_phase[tableau.x_sign(i)]
         phase_data[i+num_logical_qubits] = conversion_phase[tableau.z_sign(i)]
     return gadget_data, phase_data
-
-def coupling_map_to_graph(coupling_map):
-    edges = coupling_map.get_edges()
-    graph = nx.Graph()
-    graph.add_edges_from(edges)
-    return graph
 
 def gate_list_to_qiskit(gate_list, num_qubits, permutation=None):
     qc = QuantumCircuit(num_qubits)
@@ -69,10 +62,9 @@ for i in [2,3,4,5,6,7,8,9,10]:
             gate_mapping = list(range(nr_qubits))
 
             tab = tableau_original.inverse()    
-            topo_graph = coupling_map_to_graph(topo)
             gadget_data, phase_data = import_ct_from_stim(tab, nr_qubits)
             start = time.time()
-            circ, output_mapping = tableau_to_circuit_pairs(gadget_data, phase_data, topo_graph, allow_permutation=True)
+            circ, output_mapping = tableau_to_circuit_pairs(gadget_data, phase_data, topo.graph.to_undirected(), allow_permutation=False)
             running_time = time.time() - start
             time_sum += running_time
 

@@ -1,7 +1,6 @@
 from typing import Any
 
 import numpy as np
-import networkx as nx
 import rustworkx as rx
 from gates import apply_S, apply_H, apply_V, apply_cnot, apply_I, apply_SV, apply_VS, apply_Sdg, apply_Vdg
 from resolve_in_pairs import min_edge_options, GATE_MAP
@@ -9,7 +8,7 @@ from resolve_in_pairs import min_edge_options, GATE_MAP
 def tableau_to_circuit_pairs(
         gadget_data: np.ndarray, 
         phase_data: np.ndarray, 
-        topo: nx.Graph, 
+        topo: rx.PyGraph, 
         allow_permutation: bool=True
         ) -> tuple[list[tuple[str, tuple[int, ...]]], list[int]]:
     num_qubits = gadget_data.shape[1]
@@ -46,27 +45,26 @@ def tableau_to_circuit_pairs(
 
     # create table graph from device graph and remove non-used qubits
     # qubit_tree = remove_non_used_qubits_from_tree(removed_qubits, tree)
-    qubit_rx_graph = to_rustworkx_graph(topo)
-
+    qubit_graph = topo.copy()
     # distance measure from the center
-    apsp = dict(nx.floyd_warshall(topo))
+    apsp = dict(rx.floyd_warshall(qubit_graph))
 
     # Main loop of the algorithm. We will keep removing gadget pairs until all gadget pairs 
     # are removed and all qubits are mapped.  
-    while len(qubit_rx_graph.nodes()) > 1:
+    while len(qubit_graph.nodes()) > 1:
 
         # 1) select which pair to remove and which is target qubit for that row
         gadget_pair_scores = dict()
         for q in range(num_qubits):
             if removed_gadgets[q] == 0:
-                gadget_pair_scores[q] = gadget_pair_score(general_data, q, qubit_rx_graph)
+                gadget_pair_scores[q] = gadget_pair_score(general_data, q, qubit_graph)
         min_column, min_node_score, min_pair, min_gadget_score = -1, -1, -1, -1
-        articulation_nodes = set(rx.articulation_points(qubit_rx_graph))
+        articulation_nodes = set(rx.articulation_points(qubit_graph))
         for column in range(num_qubits):
-            if (column in qubit_rx_graph.nodes()) and column not in articulation_nodes:
+            if (column in qubit_graph.node_indices()) and column not in articulation_nodes:
                 node_score = 0
                 for j in range(num_qubits):
-                    if (j in qubit_rx_graph.nodes()):
+                    if (j in qubit_graph.nodes()):
                         node_score -= apsp[column][j]
                 if not allow_permutation:
                     if min_node_score == -1 or min_node_score > node_score or (min_node_score == node_score and min_gadget_score > gadget_pair_scores[column]):
@@ -87,11 +85,11 @@ def tableau_to_circuit_pairs(
 
         # 2) Resolve gadget pair
 #        print(f"Resolving gadget pair {min_gadget_pair} with qubit {min_column} with score {gadget_score}")
-        reduce_row(min_pair, min_column, general_data, circ_data, qubit_rx_graph)
+        reduce_row(min_pair, min_column, general_data, circ_data, qubit_graph)
 
         # 3) remove node from qubit_graph and remove gadget-pair from remaining_gadgets
 #        print(f"Removing qubit (tree node) {min_column} and gadget pair {min_gadget_pair}")
-        qubit_rx_graph.remove_node(min_column)
+        qubit_graph.remove_node(min_column)
         removed_gadgets[min_pair] = 1
         removed_qubits[min_column] = 1
         # Update permutation
@@ -103,7 +101,7 @@ def tableau_to_circuit_pairs(
         if removed_gadgets[g] == 0:
             gadget = g
             break
-    last_leg = list(qubit_rx_graph.nodes())[0]
+    last_leg = list(qubit_graph.node_indices())[0]
     if gadget_data[gadget, last_leg] == 0b11:
         add_gate_to_circuit_and_tableau(apply_S, last_leg, gadget_data, phase_data, qc_out, removed_gadgets)
     elif gadget_data[gadget, last_leg] == 0b10:
@@ -140,14 +138,6 @@ def gadget_pair_score(
     G, nr_I = create_gadget_graph(general_data, qubit_graph, pair)
     return G.num_nodes() + nr_I
 
-def to_rustworkx_graph(graph: nx.Graph) -> rx.PyGraph:
-    rustworkx_graph = rx.PyGraph(multigraph=False)
-    for n in range(len(graph.nodes())):
-        rustworkx_graph.add_node(n)
-    for edge in graph.edges():
-        rustworkx_graph.add_edge(edge[0], edge[1], None)    
-    return rustworkx_graph
-
 def create_gadget_graph(
         general_data: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray], 
         qubit_graph: rx.PyGraph, 
@@ -163,7 +153,7 @@ def create_gadget_graph(
     quit = False
     while not quit:
         articulation_nodes = set(rx.articulation_points(G))
-        non_cutting = [q for q in G.nodes() if q not in articulation_nodes and q!=target_qubit]
+        non_cutting = [q for q in G.node_indices() if q not in articulation_nodes and q!=target_qubit]
         if len(non_cutting)==0:
             break
         quit = True
@@ -224,7 +214,7 @@ def get_node_types(
         ) -> dict[int, str]:
     num_gadgets, num_qubits = gadget_data.shape
     node_types = {}
-    for q in gadget_graph.nodes():
+    for q in gadget_graph.node_indices():
         if gadget_data[pair, q] == 0 and gadget_data[pair + num_qubits, q] == 0:
             node_types[q] = 'I'
         elif gadget_data[pair, q] != 0 and gadget_data[pair + num_qubits, q] == 0:
