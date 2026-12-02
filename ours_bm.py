@@ -72,7 +72,7 @@ for i in [2,3,4,5,6,7,8,9,10]:
             topo_graph = coupling_map_to_graph(topo)
             gadget_data, phase_data = import_ct_from_stim(tab, nr_qubits)
             start = time.time()
-            circ, output_mapping = tableau_to_circuit_pairs(gadget_data, phase_data, topo_graph, allow_permutation=False)
+            circ, output_mapping = tableau_to_circuit_pairs(gadget_data, phase_data, topo_graph, allow_permutation=True)
             running_time = time.time() - start
             time_sum += running_time
 
