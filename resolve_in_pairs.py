@@ -4,7 +4,7 @@ import rustworkx as rx
 from gates import apply_S, apply_H, apply_V, apply_cnot, apply_I
 
 GATES1: list[tuple[Any, str]] = [(apply_I, 'I'), (apply_H, 'H'), (apply_V, 'V')]
-GATES2: list[tuple[Any, str]] = [(apply_H, 'S'), (apply_S, 'H'), (apply_V, 'V')]
+GATES2: list[tuple[Any, str]] = [(apply_H, 'H'), (apply_S, 'S'), (apply_V, 'V')]
 
 def gate_map() -> dict:
     ret = dict()
@@ -52,9 +52,9 @@ def gate_map() -> dict:
                         state_new[i] = 'A'
                 if state_old != state_new:
                     if (state_old[0]+state_old[1], state_new[0]+state_new[1], ops) not in ret:
-                        ret[(state_old[0]+state_old[1], state_new[0]+state_new[1], ops)] = [(gate1, gate2)]
+                        ret[(state_old[0]+state_old[1], state_new[0]+state_new[1], ops)] = [(gname1, gname2)]
                     else:
-                        ret[(state_old[0]+state_old[1], state_new[0]+state_new[1], ops)].append((gate1, gate2))
+                        ret[(state_old[0]+state_old[1], state_new[0]+state_new[1], ops)].append((gname1, gname2))
     return ret
 
 GATE_MAP = gate_map()
@@ -235,7 +235,7 @@ def min_edge_options(
     if min_gates == []:
         print('ERROR. no edge options found. graph has nodes:', graph.nodes(), 'edges:', graph.edges())
         print('target qubit:', target_qubit)
-        for n in graph.nodes():
+        for n in graph.node_indices():
             print('node', n, 'type', node_types[n])
         input()
     return min_gates, min_leaf

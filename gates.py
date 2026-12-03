@@ -1,3 +1,5 @@
+import numpy as np
+
 def apply_cnot(p1, p2, phase):
     """Apply CNOT gate to two Pauli operators represented as 2-bit integers. Returns new Paulis and phase change.
     :param p1: Pauli operator of control qubit represented as 2-bit integer (00=I, 01=X, 10=Z, 11=Y)
@@ -98,3 +100,23 @@ def apply_H(p, phase):
         phase ^= 1
     return p >> 1 | (p & 0b01) << 1, phase
 
+def _make_pauli_lookup(gate):
+    results = [gate(pauli, 0) for pauli in range(4)]
+    return (
+        np.array([pauli for pauli, _ in results], dtype=np.uint8),
+        np.array([phase for _, phase in results], dtype=np.uint8),
+    )
+
+PAULI_GATE_LOOKUPS = {
+    gate_name: _make_pauli_lookup(gate)
+    for gate, gate_name in ((apply_I, "I"), (apply_H, "H"), (apply_V, "V"), (apply_S, "S"), (apply_Sdg, "Sdg"), (apply_Vdg, "Vdg"))
+}
+
+TRANSPOSE_GATE = {
+    "I": "I",
+    "H": "H",
+    "V": "Vdg",
+    "S": "Sdg",
+    "Sdg": "S",
+    "Vdg": "V",
+}
