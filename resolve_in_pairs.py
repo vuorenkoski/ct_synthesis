@@ -52,9 +52,7 @@ def gate_map() -> dict:
                         state_new[i] = 'A'
                 if state_old != state_new:
                     if (state_old[0]+state_old[1], state_new[0]+state_new[1], ops) not in ret:
-                        ret[(state_old[0]+state_old[1], state_new[0]+state_new[1], ops)] = [(gname1, gname2)]
-                    else:
-                        ret[(state_old[0]+state_old[1], state_new[0]+state_new[1], ops)].append((gname1, gname2))
+                        ret[(state_old[0]+state_old[1], state_new[0]+state_new[1], ops)] = (gname1, gname2)
     return ret
 
 GATE_MAP = gate_map()
@@ -202,7 +200,7 @@ def resolve_3qubits(
             priority = 4
     return all_gates, priority, type1 + type2[1]
 
-def min_edge_options(
+def min_edge_option(
         graph: rx.PyGraph, 
         node_types: dict[int, str],
         target_qubit: int
