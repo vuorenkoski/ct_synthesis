@@ -1,6 +1,6 @@
 import time
-import stim_bm
 import math
+import stim
 
 from qiskit.transpiler import CouplingMap
 from qiskit.providers.fake_provider import GenericBackendV2
@@ -57,6 +57,7 @@ def tk1_to_clifford(a, b, c):
 # UnitaryTableau.to_circ(): Aaronson & Gottesman: “Improved Simulation of Stabilizer Circuits”, Theorem 8.
 # CliffordSimp: Andrew Fagan, Ross Duncan: Optimising Clifford Circuits with Quantomatic
 rounds = 100
+print('qubits,cnot count,cnot depth,time (ms)')
 for i in [2,3,4,5,6,7,8,9,10]:
     for j in [0,1]:
         topo = CouplingMap.from_grid(i, i+j)
@@ -73,7 +74,7 @@ for i in [2,3,4,5,6,7,8,9,10]:
         cnot_sum = 0
         cnot_depth_sum = 0
         for k in range(rounds):
-            tableau_original = stim_bm.Tableau.random(nr_qubits)
+            tableau_original = stim.Tableau.random(nr_qubits)
             input_mapping = list(range(nr_qubits))
             output_mapping = list(range(nr_qubits))
             gate_mapping = list(range(nr_qubits))

@@ -17,6 +17,7 @@ def ct_stim_to_pauliopt(tableau_original):
 
 # David Winderl, Qunsheng Huang, Arianne Meijer–van de Griend, and Richie Yeung (2024) Architecture-Aware Synthesis of Stabilizer Circuits from Clifford Tableaus  
 rounds = 100
+print('qubits,cnot count,cnot depth,time (ms)')
 for i in [2,3,4,5,6,7,8,9,10]:
     for j in [0,1]:
         topo = Topology.grid(i, i+j)

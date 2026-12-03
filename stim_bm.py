@@ -8,6 +8,8 @@ from utils import two_qubit_gate_count, qiskit_to_gate_list, reverse_mapping, ve
 
 # Ewout van den Berg (2021) A simple method for sampling random Clifford operators
 rounds = 100
+print('qubits,cnot count,cnot depth,time (ms)')
+
 for i in [2,3,4,5,6,7,8,9,10]:
     for j in [0,1]:
         topo = CouplingMap.from_grid(i, i+j)

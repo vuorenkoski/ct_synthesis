@@ -92,7 +92,7 @@ def tableau_to_circuit_pairs(
         removed_gadgets[min_pair] = 1
         removed_qubits[min_column] = 1
         # Update permutation
-        perm_out[min_column] = min_pair
+        perm_out[min_pair] = min_column
 
     # Correct zx in last rows last pair
     gadget = -1
@@ -107,7 +107,7 @@ def tableau_to_circuit_pairs(
         add_gate_to_circuit_and_tableau(apply_H, last_leg, gadget_data, phase_data, qc_out, removed_gadgets)
     if gadget_data[gadget+num_qubits, last_leg] == 0b11:
         add_gate_to_circuit_and_tableau(apply_V, last_leg, gadget_data, phase_data, qc_out, removed_gadgets)
-    perm_out[last_leg] = gadget
+    perm_out[gadget] = last_leg
  
     # Undo phase signs
     for q in range(num_qubits):
@@ -127,6 +127,7 @@ def tableau_to_circuit_pairs(
                     break
             add_gate_to_circuit_and_tableau(apply_V, qubit, gadget_data, phase_data, qc_out)
             add_gate_to_circuit_and_tableau(apply_V, qubit, gadget_data, phase_data, qc_out)
+    qc_out.reverse() # First gate put on the list should be last
     return qc_out, perm_out
 
 def gadget_pair_score(
@@ -240,12 +241,6 @@ def add_single_gate_to_circuit(
         qc_out.append(('Vdg', (qubit,)))
     elif gate == apply_H:
         qc_out.append(('H', (qubit,)))
-    elif gate == apply_VS:
-        qc_out.append(('V', (qubit,)))
-        qc_out.append(('S', (qubit,)))
-    elif gate == apply_SV:
-        qc_out.append(('S', (qubit,)))
-        qc_out.append(('V', (qubit,)))
     elif gate == apply_I:
         pass
     else:
@@ -271,9 +266,9 @@ def append_single_gate_to_tableau(
         removed_gadgets: np.ndarray | None = None,
         ) -> None:
     if gate == apply_S:
-        gate = apply_S
+        gate = apply_Sdg
     elif gate == apply_V:
-        gate = apply_V
+        gate = apply_Vdg
     num_gadgets, num_qubits = gadget_data.shape
     for g in range(num_gadgets):
         if removed_gadgets is not None and removed_gadgets[g % num_qubits] == 1:
@@ -295,17 +290,17 @@ def add_cnot_and_single_qubit_gates(
     add_single_gate_to_circuit(qc_out, gate1, qubit1)
     add_single_gate_to_circuit(qc_out, gate2, qubit2)
     qc_out.append(('CX', (qubit1, qubit2)))
-    # Propagate gates through all remaining gadgets
+    # append gates to tabeau
     g1 = gate1
     if gate1 == apply_S:
-        g1 = apply_S
+        g1 = apply_Sdg
     elif gate1 == apply_V:
-        g1 = apply_V
+        g1 = apply_Vdg
     g2 = gate2
     if gate2 == apply_S:
-        g2 = apply_S
+        g2 = apply_Sdg
     elif gate2 == apply_V:
-        g2 = apply_V
+        g2 = apply_Vdg
     for gadget_index in range(num_gadgets):
         if removed_gadgets[gadget_index % num_qubits] == 1:
             continue

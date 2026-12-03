@@ -3,11 +3,18 @@
 - Target architecture: square lattice of (2, 2), (2, 3), (3, 3), (3, 4), (4, 4), (4, 5), (5, 5), (5, 6), (6, 6), (6, 7), (7, 7), (7, 8), (8, 8), (8, 9), (9, 9), (9, 10) and (10, 10)
 - 100 random clifford tableaus of each size 
 
-## Proposed
+## Proposed without permutation
 
 ```
 pip install qiskit stim
 python3 ours_bm.py
+```
+
+## Proposed with permutation
+
+```
+pip install qiskit stim
+python3 ours_perm_bm.py
 ```
 
 ## Pauliopt
@@ -55,7 +62,7 @@ python stim_bm.py
 ## TKET
 A. Fagan, R. Duncan (2018) Optimising Clifford Circuits with Quantomatic <https://arxiv.org/abs/1901.10114>
 ```
-pip install pytket stim
+pip install pytket pytket-qiskit stim
 python tket_bm.py 
 ```
 

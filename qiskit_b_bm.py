@@ -1,5 +1,5 @@
 import time
-import stim_bm
+import stim
 
 from qiskit import generate_preset_pass_manager
 from qiskit.synthesis.clifford import synth_clifford_full
@@ -10,6 +10,7 @@ from utils import two_qubit_gate_count, qiskit_to_gate_list, ct_stim_to_qiskit, 
 # https://quantum.cloud.ibm.com/docs/en/api/qiskit/synthesis
 # Sergey Bravyi, Shaohan Hu, Dmitri Maslov, Ruslan Shaydulin (2021) Clifford Circuit Optimization with Templates and Symbolic Pauli Gates
 rounds = 100
+print('qubits,cnot count,cnot depth,time (ms)')
 for i in [2,3,4,5,6,7,8,9,10]:
     for j in [0,1]:
         topo = CouplingMap.from_grid(i, i+j)
@@ -38,7 +39,7 @@ for i in [2,3,4,5,6,7,8,9,10]:
         cnot_sum = 0
         cnot_depth_sum = 0
         for k in range(rounds):
-            tableau_original = stim_bm.Tableau.random(nr_qubits)
+            tableau_original = stim.Tableau.random(nr_qubits)
             input_mapping = list(range(nr_qubits))
             output_mapping = list(range(nr_qubits))
             gate_mapping = list(range(nr_qubits))

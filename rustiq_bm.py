@@ -1,5 +1,5 @@
 import time
-import stim_bm
+import stim
 
 from qiskit import QuantumCircuit, generate_preset_pass_manager
 from qiskit.transpiler import CouplingMap, PassManager
@@ -28,6 +28,7 @@ def fix_signs(tableau):
 # https://arxiv.org/abs/2212.06928
 # Timothée Goubault de Brugière, Simon Martiel, and Christophe Vuillot (2025) A graph-state based synthesis framework for Clifford isometries  
 rounds = 100
+print('qubits,cnot count,cnot depth,time (ms)')
 for i in [2,3,4,5,6,7,8,9,10]:
     for j in [0,1]:
         topo = CouplingMap.from_grid(i, i+j)
@@ -57,7 +58,7 @@ for i in [2,3,4,5,6,7,8,9,10]:
         cnot_sum = 0
         cnot_depth_sum = 0
         for k in range(rounds):
-            tableau_original = stim_bm.Tableau.random(nr_qubits)
+            tableau_original = stim.Tableau.random(nr_qubits)
             input_mapping = list(range(nr_qubits))
             output_mapping = list(range(nr_qubits))
             gate_mapping = list(range(nr_qubits))

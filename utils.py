@@ -3,7 +3,6 @@ import stim
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Clifford
 
-
 def two_qubit_gate_count(qc):
     count = 0
     for gate in qc.data:
